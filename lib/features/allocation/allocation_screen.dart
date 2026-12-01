@@ -6,6 +6,7 @@ import '../../models/exam_session.dart';
 import '../exams/exam_controller.dart';
 import '../staff/staff_controller.dart';
 import 'allocation_controller.dart';
+import '../replacement/replace_dialog.dart';
 
 class AllocationScreen extends ConsumerWidget {
   const AllocationScreen({super.key});
@@ -112,11 +113,24 @@ class AllocationScreen extends ConsumerWidget {
                 '${assigned.length}/${e.requiredInvigilators} filled',
               ),
             ),
-            for (final d in assigned)
+                       for (final d in assigned)
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.person),
                 title: Text(names[d.staffId] ?? d.staffId),
+                trailing: IconButton(
+                  tooltip: 'Replace',
+                  icon: const Icon(Icons.swap_horiz),
+                  onPressed: outdated
+                      ? null
+                      : () => showDialog<void>(
+                            context: context,
+                            builder: (_) => ReplaceDialog(
+                              examId: e.id,
+                              oldStaffId: d.staffId,
+                            ),
+                          ),
+                ),
               ),
             for (final v in empty)
               ListTile(
