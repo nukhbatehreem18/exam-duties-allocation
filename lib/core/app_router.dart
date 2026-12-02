@@ -16,7 +16,7 @@ import '../models/user_role.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   // Notify the router to re-check whenever the user logs in or out.
   final refresh = ValueNotifier<int>(0);
-  ref.listen(authProvider, (_, __) => refresh.value++);
+  ref.listen(authProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -44,18 +44,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: '/coordinator',
-        builder: (_, __) => const CoordinatorHome(),
+        builder: (_, _) => const CoordinatorHome(),
         routes: [
           GoRoute(
             path: 'staff',
-            builder: (_, __) => const StaffListScreen(),
+            builder: (_, _) => const StaffListScreen(),
           ),
           GoRoute(
             path: 'staff/new',
-            builder: (_, __) => const StaffFormScreen(),
+            builder: (_, _) => const StaffFormScreen(),
           ),
           GoRoute(
             path: 'staff/:id/edit',
@@ -69,11 +69,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'exams',
-            builder: (_, __) => const ExamListScreen(),
+            builder: (_, _) => const ExamListScreen(),
           ),
           GoRoute(
             path: 'exams/new',
-            builder: (_, __) => const ExamFormScreen(),
+            builder: (_, _) => const ExamFormScreen(),
           ),
           GoRoute(
             path: 'exams/:id/edit',
@@ -82,11 +82,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: 'allocation',
-            builder: (_, __) => const AllocationScreen(),
+            builder: (_, _) => const AllocationScreen(),
           ),
         ],
       ),
-      GoRoute(path: '/staff', builder: (_, __) => const StaffHome()),
+      GoRoute(path: '/staff', builder: (_, _) => const StaffHome()),
     ],
   );
 });
