@@ -8,6 +8,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/staff_home.dart';
 import '../features/exams/exam_form_screen.dart';
 import '../features/exams/exam_list_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 import '../features/roster/version_history_screen.dart';
 import '../features/staff/availability_screen.dart';
 import '../features/staff/staff_form_screen.dart';
@@ -40,6 +41,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 3) Staff users must not open any coordinator page
       if (state.matchedLocation.startsWith('/coordinator') &&
           user.role != UserRole.coordinator) {
+        return home;
+      }
+
+      // 4) The coordinator must not open the staff pages
+      if (state.matchedLocation.startsWith('/staff') &&
+          user.role == UserRole.coordinator) {
         return home;
       }
       return null;
@@ -91,7 +98,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(path: '/staff', builder: (_, _) => const StaffHome()),
+      GoRoute(
+        path: '/staff',
+        builder: (_, _) => const StaffHome(),
+        routes: [
+          GoRoute(
+            path: 'notifications',
+            builder: (_, _) => const NotificationsScreen(),
+          ),
+        ],
+      ),
     ],
   );
 });
