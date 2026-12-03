@@ -1,16 +1,17 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../features/auth/auth_controller.dart';
-import '../features/auth/login_screen.dart';
-import '../features/auth/coordinator_home.dart';
-import '../features/auth/staff_home.dart';
-import '../features/staff/staff_list_screen.dart';
-import '../features/staff/staff_form_screen.dart';
-import '../features/staff/availability_screen.dart';
-import '../features/exams/exam_list_screen.dart';
-import '../features/exams/exam_form_screen.dart';
 import '../features/allocation/allocation_screen.dart';
+import '../features/auth/auth_controller.dart';
+import '../features/auth/coordinator_home.dart';
+import '../features/auth/login_screen.dart';
+import '../features/auth/staff_home.dart';
+import '../features/exams/exam_form_screen.dart';
+import '../features/exams/exam_list_screen.dart';
+import '../features/roster/version_history_screen.dart';
+import '../features/staff/availability_screen.dart';
+import '../features/staff/staff_form_screen.dart';
+import '../features/staff/staff_list_screen.dart';
 import '../models/user_role.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -83,6 +84,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'allocation',
             builder: (_, _) => const AllocationScreen(),
+          ),
+          GoRoute(
+            path: 'versions',
+            builder: (_, _) => const VersionHistoryScreen(),
           ),
         ],
       ),

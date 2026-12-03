@@ -1,20 +1,54 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/time_utils.dart';
 import '../exams/exam_controller.dart';
+import '../replacement/replace_dialog.dart';
+import '../roster/roster_controller.dart';
 import '../staff/staff_controller.dart';
 import 'allocation_controller.dart';
-import '../replacement/replace_dialog.dart';
 
 class AllocationScreen extends ConsumerWidget {
   const AllocationScreen({super.key});
+
+  /// Asks for confirmation, then publishes the draft as a new version.
+  Future<void> _publish(BuildContext context, WidgetRef ref) async {
+    final next = ref.read(rosterProvider).length + 1;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Publish version $next?'),
+        content: const Text(
+          'A published version cannot be edited. '
+          'Later changes will create a new version.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Publish'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final error = ref.read(rosterProvider.notifier).publish();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? 'Published version $next')),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final run = ref.watch(allocationProvider);
     final staffNow = ref.watch(staffProvider);
     final examsNow = ref.watch(examProvider);
+    final versions = ref.watch(rosterProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Allocation')),
@@ -24,18 +58,36 @@ class AllocationScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              FilledButton.icon(
-                onPressed: () {
-                  final error = ref.read(allocationProvider.notifier).run();
-                  if (error != null) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(error)));
-                  }
-                },
-                icon: const Icon(Icons.auto_fix_high),
-                label: Text(
-                    run == null ? 'Run allocation' : 'Run allocation again'),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () {
+                      final error =
+                          ref.read(allocationProvider.notifier).run();
+                      if (error != null) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(error)));
+                      }
+                    },
+                    icon: const Icon(Icons.auto_fix_high),
+                    label: Text(run == null
+                        ? 'Run allocation'
+                        : 'Run allocation again'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed:
+                        run == null ? null : () => _publish(context, ref),
+                    icon: const Icon(Icons.publish),
+                    label: const Text('Publish roster'),
+                  ),
+                ],
               ),
+              const SizedBox(height: 8),
+              Text(versions.isEmpty
+                  ? 'Nothing has been published yet.'
+                  : 'Latest published: version ${versions.last.number}'),
               const SizedBox(height: 16),
               if (run == null)
                 const Text(
@@ -95,7 +147,7 @@ class AllocationScreen extends ConsumerWidget {
     widgets.add(const SizedBox(height: 16));
 
     // Roster by exam.
-    widgets.add(Text('Roster by exam',
+    widgets.add(Text('Roster by exam (draft)',
         style: Theme.of(context).textTheme.titleMedium));
     for (final e in exams) {
       final assigned = result.duties.where((d) => d.examId == e.id).toList();
@@ -112,7 +164,7 @@ class AllocationScreen extends ConsumerWidget {
                 '${assigned.length}/${e.requiredInvigilators} filled',
               ),
             ),
-                       for (final d in assigned)
+            for (final d in assigned)
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.person),

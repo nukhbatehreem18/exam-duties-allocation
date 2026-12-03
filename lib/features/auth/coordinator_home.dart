@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'auth_controller.dart';
 
 class CoordinatorHome extends ConsumerWidget {
@@ -41,6 +41,12 @@ class CoordinatorHome extends ConsumerWidget {
               onPressed: () => context.go('/coordinator/allocation'),
               icon: const Icon(Icons.auto_fix_high),
               label: const Text('Allocation'),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => context.go('/coordinator/versions'),
+              icon: const Icon(Icons.history),
+              label: const Text('Version History'),
             ),
           ],
         ),
