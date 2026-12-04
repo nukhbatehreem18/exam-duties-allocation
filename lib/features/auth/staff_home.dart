@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/time_utils.dart';
 import '../../domain/my_duties.dart';
 import '../../models/roster_version.dart';
+import '../notifications/notification_controller.dart';
 import '../roster/roster_controller.dart';
 import 'auth_controller.dart';
 
@@ -14,11 +16,21 @@ class StaffHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider);
     final versions = ref.watch(rosterProvider);
+    final unread = ref.watch(unreadCountProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Duties'),
         actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: () => context.push('/staff/notifications'),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(authProvider.notifier).logout(),
