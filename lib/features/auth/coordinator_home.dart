@@ -48,6 +48,12 @@ class CoordinatorHome extends ConsumerWidget {
               icon: const Icon(Icons.history),
               label: const Text('Version History'),
             ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => context.go('/coordinator/reports'),
+              icon: const Icon(Icons.assessment),
+              label: const Text('Reports'),
+            ),
           ],
         ),
       ),
