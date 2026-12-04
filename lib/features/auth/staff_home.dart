@@ -73,12 +73,12 @@ class StaffHome extends ConsumerWidget {
     final exams = examsForStaff(latest, staffId);
     final total = exams.fold<int>(0, (sum, e) => sum + e.durationMinutes);
     final published =
-        DateFormat('d MMM yyyy, HH:mm').format(toKarachi(latest.publishedAt));
+        DateFormat('d MMM yyyy, h:mm a').format(toKarachi(latest.publishedAt));
     final dateFmt = DateFormat('EEE, d MMM yyyy');
-    final timeFmt = DateFormat('HH:mm');
+    final timeFmt = DateFormat('h:mm a');
 
     return [
-      Text('Roster version ${latest.number}, published $published (UTC+05:00)'),
+      Text('Roster version ${latest.number}, published $published'),
       const SizedBox(height: 8),
       if (exams.isEmpty)
         const Text('You have no duties in this roster.')

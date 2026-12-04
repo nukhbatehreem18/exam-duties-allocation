@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 import '../../core/time_utils.dart';
+import '../../domain/duty_sheet.dart';
 import '../../domain/roster_report.dart';
 import '../../models/roster_version.dart';
 import '../roster/roster_controller.dart';
@@ -20,7 +22,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   /// title already says (staff, date or room).
   String _line(ReportEntry e) {
     final dateFmt = DateFormat('EEE, d MMM yyyy');
-    final timeFmt = DateFormat('HH:mm');
+    final timeFmt = DateFormat('h:mm a');
     final time =
         '${timeFmt.format(e.exam.start)} - ${timeFmt.format(e.exam.end)}';
 
@@ -34,13 +36,59 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     }
   }
 
+  /// Runs a PDF action and shows a message if it fails.
+  Future<void> _runPdf(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create the PDF. Please try again.'),
+        ),
+      );
+    }
+  }
+
+  /// Saves the duty sheet (download in the browser, share sheet on a phone).
+  Future<void> _download(RosterVersion version) => _runPdf(() async {
+        final bytes = await buildDutySheetPdf(version: version, view: _view);
+        await Printing.sharePdf(
+          bytes: bytes,
+          filename: dutySheetFileName(version, _view),
+        );
+      });
+
+  /// Opens the print dialog.
+  Future<void> _print(RosterVersion version) => _runPdf(() async {
+        await Printing.layoutPdf(
+          name: dutySheetFileName(version, _view),
+          onLayout: (_) => buildDutySheetPdf(version: version, view: _view),
+        );
+      });
+
   @override
   Widget build(BuildContext context) {
     final versions = ref.watch(rosterProvider);
+    final latest = versions.isEmpty ? null : versions.last;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
-      body: versions.isEmpty
+      appBar: AppBar(
+        title: const Text('Reports'),
+        actions: [
+          IconButton(
+            tooltip: 'Download PDF',
+            icon: const Icon(Icons.picture_as_pdf),
+            onPressed: latest == null ? null : () => _download(latest),
+          ),
+          IconButton(
+            tooltip: 'Print',
+            icon: const Icon(Icons.print),
+            onPressed: latest == null ? null : () => _print(latest),
+          ),
+        ],
+      ),
+      body: latest == null
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
@@ -51,14 +99,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 ),
               ),
             )
-          : _report(context, versions.last),
+          : _report(context, latest),
     );
   }
 
   Widget _report(BuildContext context, RosterVersion latest) {
     final sections = buildReport(latest, _view);
     final published =
-        DateFormat('d MMM yyyy, HH:mm').format(toKarachi(latest.publishedAt));
+        DateFormat('d MMM yyyy, h:mm a').format(toKarachi(latest.publishedAt));
 
     return Center(
       child: ConstrainedBox(
@@ -66,8 +114,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Roster version ${latest.number}, published $published '
-                '(UTC+05:00)'),
+            Text('Roster version ${latest.number}, published $published'),
             if (latest.vacancyCount > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -94,7 +141,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     ListTile(
                       title: Text(s.title),
                       subtitle: Text(
-                        '${s.entries.length} duties, '
+                        '${dutyCountText(s.entries.length)}, '
                         '${formatMinutes(s.totalMinutes)}',
                       ),
                     ),

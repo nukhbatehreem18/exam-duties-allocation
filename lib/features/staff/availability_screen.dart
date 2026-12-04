@@ -69,7 +69,7 @@ class AvailabilityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final staff = ref.watch(staffProvider).firstWhere((s) => s.id == staffId);
     final dateFmt = DateFormat('EEE, d MMM yyyy');
-    final timeFmt = DateFormat('HH:mm');
+    final timeFmt = DateFormat('h:mm a');
 
     return Scaffold(
       appBar: AppBar(title: Text('Availability: ${staff.name}')),
