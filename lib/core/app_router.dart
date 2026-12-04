@@ -9,6 +9,7 @@ import '../features/auth/staff_home.dart';
 import '../features/exams/exam_form_screen.dart';
 import '../features/exams/exam_list_screen.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/reports/reports_screen.dart';
 import '../features/roster/version_history_screen.dart';
 import '../features/staff/availability_screen.dart';
 import '../features/staff/staff_form_screen.dart';
@@ -95,6 +96,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'versions',
             builder: (_, _) => const VersionHistoryScreen(),
+          ),
+          GoRoute(
+            path: 'reports',
+            builder: (_, _) => const ReportsScreen(),
           ),
         ],
       ),
