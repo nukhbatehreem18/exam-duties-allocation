@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "952695892784",
+    "project_id": "exam-duties-allocation",
+    "storage_bucket": "exam-duties-allocation.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:952695892784:android:2609e92296c91bf444b6f5",
+        "android_client_info": {
+          "package_name": "pk.edu.bahria.exam_duties_allocation"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdfnRxwWGTnkgYhyoUgt05IkNfwKuCcu0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
