@@ -14,7 +14,7 @@ class ExamListScreen extends ConsumerWidget {
     final exams = [...ref.watch(examProvider)]
       ..sort((a, b) => a.start.compareTo(b.start));
     final dateFmt = DateFormat('EEE, d MMM yyyy');
-    final timeFmt = DateFormat('HH:mm');
+    final timeFmt = DateFormat('h:mm a');
 
     return Scaffold(
       appBar: AppBar(title: const Text('Exam Sessions')),

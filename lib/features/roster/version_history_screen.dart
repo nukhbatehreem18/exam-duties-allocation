@@ -11,7 +11,7 @@ class VersionHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Newest version first.
     final versions = ref.watch(rosterProvider).reversed.toList();
-    final stampFmt = DateFormat('d MMM yyyy, HH:mm');
+    final stampFmt = DateFormat('d MMM yyyy, h:mm a');
     const bold = TextStyle(fontWeight: FontWeight.bold);
 
     return Scaffold(
@@ -36,8 +36,7 @@ class VersionHistoryScreen extends ConsumerWidget {
                         title: Text('Version ${v.number}'),
                         subtitle: Text(
                           'Published by ${v.publishedBy} | '
-                          '${stampFmt.format(toKarachi(v.publishedAt))} '
-                          '(UTC+05:00)',
+                          '${stampFmt.format(toKarachi(v.publishedAt))}',
                         ),
                         children: [
                           const ListTile(

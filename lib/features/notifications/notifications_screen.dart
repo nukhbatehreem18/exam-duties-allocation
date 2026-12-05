@@ -69,9 +69,9 @@ class NotificationsScreen extends ConsumerWidget {
   }
 
   Widget _card(DutyNotification n, {required bool isNew}) {
-    final stampFmt = DateFormat('d MMM yyyy, HH:mm');
+    final stampFmt = DateFormat('d MMM yyyy, h:mm a');
     final dateFmt = DateFormat('EEE, d MMM yyyy');
-    final timeFmt = DateFormat('HH:mm');
+    final timeFmt = DateFormat('h:mm a');
 
     return Card(
       child: Column(
@@ -87,8 +87,7 @@ class NotificationsScreen extends ConsumerWidget {
               ),
             ),
             subtitle: Text(
-              'Published ${stampFmt.format(toKarachi(n.publishedAt))} '
-              '(UTC+05:00)',
+              'Published ${stampFmt.format(toKarachi(n.publishedAt))}',
             ),
           ),
           for (final c in n.changes)

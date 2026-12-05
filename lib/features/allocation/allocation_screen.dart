@@ -110,7 +110,7 @@ class AllocationScreen extends ConsumerWidget {
   List<Widget> _buildResult(
       BuildContext context, AllocationRun run, bool outdated) {
     final dateFmt = DateFormat('EEE, d MMM yyyy');
-    final timeFmt = DateFormat('HH:mm');
+    final timeFmt = DateFormat('h:mm a');
     final result = run.result;
     final names = {for (final s in run.staff) s.id: s.name};
     final examById = {for (final e in run.exams) e.id: e};
