@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -13,6 +13,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   String? _error;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -21,14 +22,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    final ok = ref
-        .read(authProvider.notifier)
-        .login(_emailCtrl.text, _passCtrl.text);
-    if (!ok) {
-      setState(() => _error = 'Invalid email or password');
+  Future<void> _submit() async {
+    if (_busy) return;
+
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || _passCtrl.text.isEmpty) {
+      setState(() => _error = 'Enter your email and password');
+      return;
     }
-    // Sahi ho to router khud dashboard par bhej dega.
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error =
+        await ref.read(authProvider.notifier).signIn(email, _passCtrl.text);
+
+    // On success the router has already moved to the home screen.
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
   }
 
   @override
@@ -45,6 +60,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 TextField(
                   controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'Email',
                     border: OutlineInputBorder(),
@@ -54,6 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 TextField(
                   controller: _passCtrl,
                   obscureText: true,
+                  onSubmitted: (_) => _submit(),
                   decoration: const InputDecoration(
                     labelText: 'Password',
                     border: OutlineInputBorder(),
@@ -64,8 +82,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Text(_error!, style: const TextStyle(color: Colors.red)),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: _submit,
-                  child: const Text('Login'),
+                  onPressed: _busy ? null : _submit,
+                  child: _busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Login'),
                 ),
               ],
             ),
