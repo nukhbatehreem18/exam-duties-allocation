@@ -2,9 +2,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'core/app_router.dart';
+import 'data/firestore_staff_repository.dart';
+import 'data/staff_repository.dart';
 import 'features/auth/auth_gateway.dart';
 import 'features/auth/firebase_auth_gateway.dart';
 import 'firebase_options.dart';
+
+final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +17,10 @@ Future<void> main() async {
   );
   runApp(
     ProviderScope(
-      // The app uses the real Firebase login. The tests use the fake one.
+      // The app uses the real Firebase. The tests use the fake / memory ones.
       overrides: [
         authGatewayProvider.overrideWithValue(FirebaseAuthGateway()),
+        staffRepositoryProvider.overrideWithValue(FirestoreStaffRepository()),
       ],
       child: const MyApp(),
     ),
@@ -28,8 +33,18 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+
+    // Shows database problems on any screen, then clears them.
+    ref.listen<String?>(syncErrorProvider, (_, message) {
+      if (message == null) return;
+      _messengerKey.currentState
+          ?.showSnackBar(SnackBar(content: Text(message)));
+      ref.read(syncErrorProvider.notifier).clear();
+    });
+
     return MaterialApp.router(
       title: 'Exam Duties Allocation',
+      scaffoldMessengerKey: _messengerKey,
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
       routerConfig: router,
     );
