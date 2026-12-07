@@ -2,6 +2,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'core/app_router.dart';
+import 'data/exam_repository.dart';
+import 'data/firestore_exam_repository.dart';
 import 'data/firestore_staff_repository.dart';
 import 'data/staff_repository.dart';
 import 'features/auth/auth_gateway.dart';
@@ -21,6 +23,7 @@ Future<void> main() async {
       overrides: [
         authGatewayProvider.overrideWithValue(FirebaseAuthGateway()),
         staffRepositoryProvider.overrideWithValue(FirestoreStaffRepository()),
+        examRepositoryProvider.overrideWithValue(FirestoreExamRepository()),
       ],
       child: const MyApp(),
     ),
