@@ -8,6 +8,7 @@ import 'data/firestore_roster_repository.dart';
 import 'data/firestore_staff_repository.dart';
 import 'data/roster_repository.dart';
 import 'data/staff_repository.dart';
+import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_gateway.dart';
 import 'features/auth/firebase_auth_gateway.dart';
 import 'firebase_options.dart';
@@ -19,11 +20,18 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Who was signed in when the app was closed? That person goes straight
+  // to their home screen, without typing the password again.
+  final authGateway = FirebaseAuthGateway();
+  final restoredUser = await authGateway.restoreSession();
+
   runApp(
     ProviderScope(
       // The app uses the real Firebase. The tests use the fake / memory ones.
       overrides: [
-        authGatewayProvider.overrideWithValue(FirebaseAuthGateway()),
+        authGatewayProvider.overrideWithValue(authGateway),
+        initialUserProvider.overrideWithValue(restoredUser),
         staffRepositoryProvider.overrideWithValue(FirestoreStaffRepository()),
         examRepositoryProvider.overrideWithValue(FirestoreExamRepository()),
         rosterRepositoryProvider.overrideWithValue(FirestoreRosterRepository()),

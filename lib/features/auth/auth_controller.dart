@@ -2,9 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/app_user.dart';
 import 'auth_gateway.dart';
 
+/// The user who is already signed in when the app starts (restored from
+/// the device). main.dart fills it. Normally and in the tests nobody is.
+final initialUserProvider = Provider<AppUser?>((ref) => null);
+
 class AuthController extends Notifier<AppUser?> {
   @override
-  AppUser? build() => null; // nobody is logged in at the start
+  AppUser? build() => ref.read(initialUserProvider);
 
   /// Quick fake login without waiting. Used by the tests only.
   bool login(String email, String password) {
