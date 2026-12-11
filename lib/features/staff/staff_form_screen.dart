@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../data/staff_login_repository.dart';
 import '../../domain/input_rules.dart';
 import '../../models/staff.dart';
 import 'staff_controller.dart';
@@ -20,7 +21,12 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
   final _emailCtrl = TextEditingController();
   final _dutiesCtrl = TextEditingController();
   final _hoursCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   Staff? _existing;
+  bool _createLogin = true;
+  bool _showPassword = false;
+  bool _busy = false;
+  String? _loginError;
 
   @override
   void initState() {
@@ -41,6 +47,7 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
     _emailCtrl.dispose();
     _dutiesCtrl.dispose();
     _hoursCtrl.dispose();
+    _passCtrl.dispose();
     super.dispose();
   }
 
@@ -72,7 +79,8 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
     return validateDutyLimits(maxDuties: d, maxMinutes: h * 60);
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_busy) return;
     if (!_formKey.currentState!.validate()) return;
 
     final staff = Staff(
@@ -84,6 +92,29 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
       availability: _existing?.availability ?? const [],
     );
 
+    // A new staff member can get a login account at the same time.
+    final loginRepo = ref.read(staffLoginRepositoryProvider);
+    if (_existing == null && loginRepo != null && _createLogin) {
+      setState(() {
+        _busy = true;
+        _loginError = null;
+      });
+      final error = await loginRepo.createLogin(
+        email: staff.email,
+        password: _passCtrl.text,
+        name: staff.name,
+        staffId: staff.id,
+      );
+      if (!mounted) return;
+      if (error != null) {
+        setState(() {
+          _busy = false;
+          _loginError = error;
+        });
+        return;
+      }
+    }
+
     final controller = ref.read(staffProvider.notifier);
     _existing == null ? controller.add(staff) : controller.update(staff);
     context.pop();
@@ -92,6 +123,9 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isEdit = _existing != null;
+    final showLoginOptions =
+        !isEdit && ref.watch(staffLoginRepositoryProvider) != null;
+
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Staff' : 'Add Staff')),
       body: Center(
@@ -133,8 +167,57 @@ class _StaffFormScreenState extends ConsumerState<StaffFormScreen> {
                       border: OutlineInputBorder()),
                   validator: _hoursRule,
                 ),
+                if (showLoginOptions) ...[
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Create a login account'),
+                    subtitle: const Text(
+                      'The staff member signs in with this email and sees '
+                      'their own duties.',
+                    ),
+                    value: _createLogin,
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _createLogin = value),
+                  ),
+                  if (_createLogin) ...[
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _passCtrl,
+                      obscureText: !_showPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Initial password',
+                        helperText: 'Tell this password to the staff member.',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword ? 'Hide' : 'Show',
+                          icon: Icon(_showPassword
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
+                        ),
+                      ),
+                      validator: validateInitialPassword,
+                    ),
+                  ],
+                ],
+                if (_loginError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_loginError!, style: const TextStyle(color: Colors.red)),
+                ],
                 const SizedBox(height: 24),
-                FilledButton(onPressed: _save, child: const Text('Save')),
+                FilledButton(
+                  onPressed: _busy ? null : _save,
+                  child: _busy
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Save'),
+                ),
               ],
             ),
           ),

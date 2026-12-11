@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'core/app_router.dart';
 import 'data/exam_repository.dart';
+import 'data/firebase_staff_login_repository.dart';
 import 'data/firestore_exam_repository.dart';
 import 'data/firestore_roster_repository.dart';
 import 'data/firestore_staff_repository.dart';
 import 'data/roster_repository.dart';
+import 'data/staff_login_repository.dart';
 import 'data/staff_repository.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_gateway.dart';
@@ -33,6 +35,8 @@ Future<void> main() async {
         authGatewayProvider.overrideWithValue(authGateway),
         initialUserProvider.overrideWithValue(restoredUser),
         staffRepositoryProvider.overrideWithValue(FirestoreStaffRepository()),
+        staffLoginRepositoryProvider
+            .overrideWithValue(FirebaseStaffLoginRepository()),
         examRepositoryProvider.overrideWithValue(FirestoreExamRepository()),
         rosterRepositoryProvider.overrideWithValue(FirestoreRosterRepository()),
       ],

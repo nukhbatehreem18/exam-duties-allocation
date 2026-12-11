@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/staff_login_repository.dart';
 import '../../data/staff_repository.dart';
 import '../../data/staff_serialization.dart';
 import '../../models/availability_slot.dart';
@@ -71,6 +72,23 @@ class StaffController extends Notifier<List<Staff>> {
     }));
   }
 
+  /// Switches off the login of a removed staff member (their profile is
+  /// deleted, so the app refuses their sign-in). If it fails, the user is told.
+  void _removeLogin(String staffId) {
+    final repo = ref.read(staffLoginRepositoryProvider);
+    if (repo == null) return; // memory only (the tests)
+
+    final reporter = ref.read(syncErrorProvider.notifier);
+    unawaited(repo.removeLogin(staffId).catchError((Object _) {
+      try {
+        reporter.report('The staff member was removed, but their login could '
+            'not be switched off. Remove it in the Firebase console.');
+      } catch (_) {
+        // The app is already closed or signed out, nobody to tell.
+      }
+    }));
+  }
+
   void add(Staff staff) {
     state = [...state, staff];
     _persist((repo) => repo.save(staff));
@@ -87,6 +105,7 @@ class StaffController extends Notifier<List<Staff>> {
   void remove(String id) {
     state = state.where((s) => s.id != id).toList();
     _persist((repo) => repo.delete(id));
+    _removeLogin(id);
   }
 
   void addSlot(String staffId, AvailabilitySlot slot) {
