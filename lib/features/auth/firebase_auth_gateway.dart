@@ -52,6 +52,41 @@ class FirebaseAuthGateway implements AuthGateway {
     }
   }
 
+  /// The user who was already signed in when the app started, or null.
+  /// Firebase remembers the sign-in on the device, so the password is not
+  /// asked again after the app was closed. Never throws.
+  Future<AppUser?> restoreSession() async {
+    User? user;
+    try {
+      user = await _auth
+          .authStateChanges()
+          .first
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      return null;
+    }
+    if (user == null) return null;
+
+    try {
+      final profile = await _db
+          .collection('users')
+          .doc(user.uid)
+          .get()
+          .timeout(const Duration(seconds: 8));
+      final appUser = userFromProfile(
+        uid: user.uid,
+        email: user.email ?? '',
+        data: profile.data(),
+      );
+      // A signed-in account without a profile must not be used.
+      if (appUser == null) await _auth.signOut();
+      return appUser;
+    } catch (_) {
+      // No connection or no permission: the user signs in again.
+      return null;
+    }
+  }
+
   @override
   Future<void> signOut() => _auth.signOut();
 }
