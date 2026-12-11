@@ -96,3 +96,18 @@ String? validateSlot({
   }
   return null;
 }
+
+/// Firebase needs at least 6 characters for a password.
+const int minPasswordLength = 6;
+
+/// The initial password the coordinator gives to a new staff member.
+/// Returns an error message, or null when the password is valid.
+String? validateInitialPassword(String? value) {
+  final v = value ?? '';
+  if (v.isEmpty) return 'Enter an initial password';
+  if (v.length < minPasswordLength) {
+    return 'The password needs at least $minPasswordLength characters';
+  }
+  if (v.trim() != v) return 'The password cannot start or end with a space';
+  return null;
+}
