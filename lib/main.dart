@@ -14,6 +14,9 @@ import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_gateway.dart';
 import 'features/auth/firebase_auth_gateway.dart';
 import 'firebase_options.dart';
+import 'data/email_config.dart';
+import 'data/email_sender.dart';
+import 'data/emailjs_sender.dart';
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -39,6 +42,9 @@ Future<void> main() async {
             .overrideWithValue(FirebaseStaffLoginRepository()),
         examRepositoryProvider.overrideWithValue(FirestoreExamRepository()),
         rosterRepositoryProvider.overrideWithValue(FirestoreRosterRepository()),
+                emailSenderProvider.overrideWithValue(
+          EmailConfig.isConfigured ? EmailJsSender() : null,
+        ),
       ],
       child: const MyApp(),
     ),
