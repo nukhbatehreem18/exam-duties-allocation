@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/email_sender.dart';
 import '../../data/roster_repository.dart';
 import '../../data/roster_serialization.dart';
 import '../../data/staff_repository.dart';
+import '../../domain/duty_emails.dart';
 import '../../domain/roster_diff.dart';
 import '../../models/roster_version.dart';
 import '../../models/user_role.dart';
@@ -121,36 +123,72 @@ class RosterController extends Notifier<List<RosterVersion>> {
     );
 
     state = [...state, version];
-    _persist(version);
+    _persist(version, previous);
     return null;
   }
 
   /// Saves to the database in the background. If it fails, the user is told.
-  /// When the server does not answer in time (for example no internet), the
-  /// save stays queued and the user is told to keep the app open.
-  void _persist(RosterVersion version) {
+  /// The emails are sent only after the database has confirmed the save.
+  void _persist(RosterVersion version, RosterVersion? previous) {
     final repo = ref.read(rosterRepositoryProvider);
-    if (repo == null) return; // memory only (the tests)
+
+    // Memory only (the tests): there is no database to wait for.
+    if (repo == null) {
+      unawaited(_sendEmails(previous, version));
+      return;
+    }
 
     final reporter = ref.read(syncErrorProvider.notifier);
     unawaited(
       repo
           .publish(version)
-          .timeout(const Duration(seconds: 8))
-          .catchError((Object error) {
+          .then((_) => _sendEmails(previous, version))
+          .catchError((Object _) {
         try {
-          reporter.report(
-            error is TimeoutException
-                ? 'The roster is not confirmed by the server yet. It will be '
-                    'saved when the connection returns. Keep the app open.'
-                : 'Could not save the roster to the database. '
-                    'Check your connection and your permissions.',
-          );
+          reporter.report('Could not save the roster to the database. '
+              'Check your connection and your permissions.');
         } catch (_) {
           // The app is already closed or signed out, nobody to tell.
         }
       }),
     );
+  }
+
+  /// Emails every staff member whose duties changed. A problem here never
+  /// stops the publication, the coordinator only gets a short message.
+  Future<void> _sendEmails(
+    RosterVersion? previous,
+    RosterVersion version,
+  ) async {
+    try {
+      final sender = ref.read(emailSenderProvider);
+      if (sender == null) return;
+
+      final plan = planDutyEmails(previous: previous, current: version);
+      if (plan.emails.isEmpty && plan.skipped == 0) return;
+
+      var sent = 0;
+      final failures = <String>[];
+      for (var i = 0; i < plan.emails.length; i++) {
+        if (i > 0) await Future<void>.delayed(sender.pause);
+        final error = await sender.send(plan.emails[i]);
+        if (error == null) {
+          sent++;
+        } else {
+          failures.add(error);
+        }
+      }
+
+      ref.read(syncErrorProvider.notifier).report(
+            emailSummary(
+              sent: sent,
+              failures: failures,
+              skipped: plan.skipped,
+            ),
+          );
+    } catch (_) {
+      // The app is already closed or signed out, nobody to tell.
+    }
   }
 }
 
