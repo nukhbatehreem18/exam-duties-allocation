@@ -7,10 +7,34 @@ import '../replacement/replace_dialog.dart';
 import '../roster/roster_controller.dart';
 import '../staff/staff_controller.dart';
 import 'allocation_controller.dart';
+import '../../core/confirm_dialog.dart';
 
 class AllocationScreen extends ConsumerWidget {
   const AllocationScreen({super.key});
+  /// Runs the allocation. If a draft exists, it asks first, because a new
+  /// run replaces the draft and removes any manual replacements.
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool hasDraft,
+  }) async {
+    if (hasDraft) {
+      final ok = await confirmAction(
+        context,
+        title: 'Run the allocation again?',
+        message: 'The current draft will be replaced and any manual '
+            'replacements will be lost. Published versions are not changed.',
+        confirmLabel: 'Run again',
+      );
+      if (!ok) return;
+    }
 
+    final error = ref.read(allocationProvider.notifier).run();
+    if (error != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
   /// Asks for confirmation, then publishes the draft as a new version.
   Future<void> _publish(BuildContext context, WidgetRef ref) async {
     final next = ref.read(rosterProvider).length + 1;
@@ -63,14 +87,7 @@ class AllocationScreen extends ConsumerWidget {
                 runSpacing: 8,
                 children: [
                   FilledButton.icon(
-                    onPressed: () {
-                      final error =
-                          ref.read(allocationProvider.notifier).run();
-                      if (error != null) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(error)));
-                      }
-                    },
+                                        onPressed: () => _run(context, ref, hasDraft: run != null),
                     icon: const Icon(Icons.auto_fix_high),
                     label: Text(run == null
                         ? 'Run allocation'

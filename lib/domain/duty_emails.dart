@@ -5,7 +5,8 @@ import '../models/roster_version.dart';
 import '../models/staff.dart';
 import 'input_rules.dart';
 import 'staff_notifications.dart';
-
+import '../models/exam_session.dart';
+import 'my_duties.dart';
 /// One email to one staff member.
 class DutyEmail {
   final String toEmail;
@@ -85,12 +86,17 @@ DutyEmail _buildEmail(
   final dateFmt = DateFormat('EEE, d MMM yyyy');
   final timeFmt = DateFormat('h:mm a');
 
+  String place(ExamSession e) => '${e.course}, ${e.room}, '
+      '${dateFmt.format(e.start)}, '
+      '${timeFmt.format(e.start)} - ${timeFmt.format(e.end)}';
+
   String describe(DutyChange change) {
-    final e = change.exam;
     final label = change.kind == ChangeKind.added ? 'New duty' : 'Duty removed';
-    return '- $label: ${e.course}, ${e.room}, ${dateFmt.format(e.start)}, '
-        '${timeFmt.format(e.start)} - ${timeFmt.format(e.end)}';
+    return '- $label: ${place(change.exam)}';
   }
+
+  // All the duties this person has in the new version, not only the changes.
+  final now = examsForStaff(version, staff.id);
 
   final lines = <String>[
     'Hello ${staff.name},',
@@ -99,6 +105,14 @@ DutyEmail _buildEmail(
     'Your duties changed:',
     '',
     for (final change in notification.changes) describe(change),
+    '',
+    if (now.isEmpty)
+      'You now have no duties in this roster.'
+    else ...[
+      'Your duties now:',
+      '',
+      for (final e in now) '- ${place(e)}',
+    ],
     '',
     'Please open the app to see your full list of duties.',
   ];
