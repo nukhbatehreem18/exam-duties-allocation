@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../core/confirm_dialog.dart';
 import '../../core/time_utils.dart';
 import 'exam_controller.dart';
 
@@ -41,8 +42,17 @@ class ExamListScreen extends ConsumerWidget {
                   trailing: IconButton(
                     tooltip: 'Delete',
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () =>
-                        ref.read(examProvider.notifier).remove(e.id),
+                    onPressed: () async {
+                      final ok = await confirmAction(
+                        context,
+                        title: 'Delete ${e.course}?',
+                        message: 'The exam session will be removed. '
+                            'Published rosters keep their history.',
+                      );
+                      if (ok) {
+                        ref.read(examProvider.notifier).remove(e.id);
+                      }
+                    },
                   ),
                 );
               },

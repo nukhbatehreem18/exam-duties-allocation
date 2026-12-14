@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../core/confirm_dialog.dart';
 import '../../core/time_utils.dart';
 import 'staff_controller.dart';
 
@@ -44,8 +45,18 @@ class StaffListScreen extends ConsumerWidget {
                       IconButton(
                         tooltip: 'Delete',
                         icon: const Icon(Icons.delete_outline),
-                        onPressed: () =>
-                            ref.read(staffProvider.notifier).remove(s.id),
+                        onPressed: () async {
+                          final ok = await confirmAction(
+                            context,
+                            title: 'Delete ${s.name}?',
+                            message: 'The staff member will be removed and '
+                                'their login will stop working. Published '
+                                'rosters keep their history.',
+                          );
+                          if (ok) {
+                            ref.read(staffProvider.notifier).remove(s.id);
+                          }
+                        },
                       ),
                     ],
                   ),

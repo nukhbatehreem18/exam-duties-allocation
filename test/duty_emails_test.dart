@@ -144,4 +144,33 @@ void main() {
       '1 skipped (no valid email address).',
     );
   });
+    test('the email also lists all the duties the person has now', () {
+    final v2 = version(2, const [
+      Duty(staffId: 's1', examId: 'a'),
+      Duty(staffId: 's3', examId: 'a'),
+      Duty(staffId: 's2', examId: 'b'),
+    ]);
+
+    final plan = planDutyEmails(previous: v1, current: v2);
+    final sara = plan.emails.first; // s2 lost exam a, still has exam b
+
+    expect(sara.message, contains('- Duty removed: Course a'));
+    expect(sara.message, contains('Your duties now:'));
+    expect(sara.message,
+        contains('- Course b, R-b, Mon, 14 Dec 2026, 11:00 AM - 1:00 PM'));
+  });
+
+  test('a person who has no duty left is told so', () {
+    final v2 = version(
+      2,
+      const [Duty(staffId: 's1', examId: 'a')],
+      staffList: [staff('s1', 'Ali'), staff('s3', 'Hina')],
+    );
+
+    final plan = planDutyEmails(previous: v1, current: v2);
+
+    expect(plan.emails.single.message,
+        contains('You now have no duties in this roster.'));
+    expect(plan.emails.single.message, isNot(contains('Your duties now:')));
+  });
 }
