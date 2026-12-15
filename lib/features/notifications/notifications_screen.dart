@@ -14,8 +14,7 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final staffId = ref.watch(authProvider)?.staffId;
     final notes = ref.watch(myNotificationsProvider);
-    final unread = ref.watch(unreadCountProvider);
-    final seen = staffId == null ? 0 : (ref.watch(seenProvider)[staffId] ?? 0);
+    final unread = ref.watch(unreadVersionsProvider);
 
     void markAllRead() {
       final id = staffId;
@@ -47,7 +46,8 @@ class NotificationsScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              for (final n in notes) _card(n, isNew: n.versionNumber > seen),
+              for (final n in notes)
+                _card(n, isNew: unread.contains(n.versionNumber)),
             ],
           ),
         ),
@@ -59,7 +59,7 @@ class NotificationsScreen extends ConsumerWidget {
         title: const Text('Notifications'),
         actions: [
           TextButton(
-            onPressed: unread == 0 ? null : markAllRead,
+            onPressed: unread.isEmpty ? null : markAllRead,
             child: const Text('Mark all as read'),
           ),
         ],

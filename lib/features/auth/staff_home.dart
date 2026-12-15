@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 import '../../core/time_utils.dart';
+import '../../domain/duty_sheet.dart';
 import '../../domain/my_duties.dart';
 import '../../models/roster_version.dart';
 import '../notifications/notification_controller.dart';
@@ -12,16 +14,59 @@ import 'auth_controller.dart';
 class StaffHome extends ConsumerWidget {
   const StaffHome({super.key});
 
+  /// Saves the duty sheet (download in the browser, share sheet on a phone).
+  Future<void> _downloadSheet(
+    BuildContext context,
+    RosterVersion latest,
+    String staffId,
+    String name,
+  ) async {
+    try {
+      final bytes = await buildStaffDutySheetPdf(
+        version: latest,
+        staffId: staffId,
+        staffName: name,
+      );
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: staffDutySheetFileName(latest, name),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create the PDF. Please try again.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider);
     final versions = ref.watch(rosterProvider);
     final unread = ref.watch(unreadCountProvider);
 
+    final latest = versions.isEmpty ? null : versions.last;
+    final staffId = user?.staffId;
+    final canExport = latest != null && staffId != null;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Duties'),
         actions: [
+          IconButton(
+            tooltip: 'My duty sheet (PDF)',
+            icon: const Icon(Icons.picture_as_pdf),
+            onPressed: canExport
+                ? () => _downloadSheet(
+                      context,
+                      latest,
+                      staffId,
+                      user?.name ?? 'Staff',
+                    )
+                : null,
+          ),
           IconButton(
             tooltip: 'Notifications',
             icon: Badge(
@@ -46,7 +91,7 @@ class StaffHome extends ConsumerWidget {
               Text('Welcome, ${user?.name ?? ''}',
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 16),
-              ..._content(context, user?.staffId, versions),
+              ..._content(context, staffId, versions),
             ],
           ),
         ),
